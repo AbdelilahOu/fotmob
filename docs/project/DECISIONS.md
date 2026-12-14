@@ -40,8 +40,9 @@ Short records. Newest last. Format: context → decision → consequence.
   the Hono code from `apps/server`. ESPN JSON goes through the Worker unparsed; the browser
   parses it with `packages/espn`.
 - **Consequence:** Static requests cost no Worker CPU or request quota; one origin, so no CORS
-  and no service binding. First paint waits for JS (~42 kB gzip today). Revisit if SSR ever
-  clearly fits (e.g. shareable goal pages needing previews).
+  and no service binding for our own API. First paint waits for JS (~42 kB gzip today). Revisit
+  if SSR ever clearly fits (e.g. shareable match pages needing previews). Exception: plays are
+  fetched by the browser straight from ESPN, cross-origin (ADR-010).
 
 ## ADR-005 — No variables or secrets
 
@@ -80,7 +81,10 @@ Short records. Newest last. Format: context → decision → consequence.
   finished days). All interpretation (goals, coordinates, buildup) lives in `packages/espn` and
   is tested against trimmed captured fixtures, never the live feed.
 - **Consequence:** If ESPN changes the format, fixtures plus a new capture show what broke. If
-  ESPN blocks Cloudflare, the app has no data; we do not work around a block.
+  ESPN blocks Cloudflare, the app has no data; we do not work around a block. This already
+  happened for the plays host: the Worker proxies scoreboard, summary and standings only, and
+  the browser fetches plays itself (ADR-010). A finished summary is recognised for its longer
+  cache lifetime by a substring search after the response is sent, never by parsing JSON.
 
 ## ADR-009 — Removed from the scaffold and the reference (#1)
 
@@ -103,3 +107,28 @@ Short records. Newest last. Format: context → decision → consequence.
   - UI wrappers and locales the app does not use (dialog, menu, tabs, toast, …; fr/ar/de).
 - **Consequence:** Re-adding any of these is a new issue and ADR. The reference project still
   shows how they were built.
+
+## ADR-010 — Plays fetched by the browser, straight from ESPN (#2, #3)
+
+- **Context:** Spike #2 (PR #7): from a deployed Worker, `site.api.espn.com` (scoreboard,
+  summary) answers 200, but `sports.core.api.espn.com` (plays) answers **403** (118-byte
+  `text/html`, colo MAD, two runs), while the same URL is 200 from a home connection. A real
+  browser on `https://fotmob-prod.ar7al.workers.dev` fetches plays fine: the host sends
+  `Access-Control-Allow-Origin: *`, 200, ~2.8 s for 1000 items.
+- **Decision (owner):** The browser fetches plays directly from `sports.core.api.espn.com`. The
+  Worker proxies only the site API (`/api/espn/:league/{scoreboard,summary,standings}`). We do
+  not work around the Worker block (no other proxy, no header tricks).
+- **Consequence:** Plays are not edge-cached and depend on ESPN keeping CORS open; the browser
+  caches them through TanStack Query (a finished match's plays never change). If browsers get
+  blocked too, the replay has no data and the UI says so. The CSP of the web app must allow
+  `connect-src https://sports.core.api.espn.com` if one is added.
+
+## ADR-011 — Tests optional for now (owner decision, 2026-12-14)
+
+- **Context:** The app is small and moving fast (scope widened to a full-match app); writing
+  tests for every change slows the first version down.
+- **Decision (owner):** New tests are not required for now. Every change must keep
+  `bun run check` (lint, fmt, types) and `bun run build` green, and the existing tests passing
+  (CI runs them). Tests are still welcome where they are cheap, e.g. parsing against fixtures.
+- **Consequence:** Regressions in untested code are caught by review, the deploy smoke check
+  and manual checks (curl, the browser). Revisit once the full-match app is in place.
