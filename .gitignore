@@ -8,11 +8,6 @@ dist
 build
 *.tsbuildinfo
 
-# Generated files
-apps/web/src/routeTree.gen.ts
-local.db
-local.db-*
-
 # Environment variables
 .env
 .env*.local
@@ -43,9 +38,8 @@ lerna-debug.log*
 .turbo
 .nx
 
-# Better-T-Stack
+# Alchemy
 .alchemy
-.vercel
 
 # Testing
 coverage

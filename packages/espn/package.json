@@ -1,0 +1,17 @@
+{
+  "name": "@fotmob/espn",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "test": "vp test"
+  },
+  "devDependencies": {
+    "@fotmob/config": "workspace:*",
+    "typescript": "catalog:"
+  }
+}

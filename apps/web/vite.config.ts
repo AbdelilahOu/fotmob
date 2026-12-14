@@ -1,47 +1,35 @@
-import { fileURLToPath } from "node:url";
-
 import solid from "@solidjs/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { fileRoutes } from "filesystem-routing/vite";
 import { defineConfig } from "vite-plus";
 
-export default defineConfig(({ command }) => {
-  const cloudflareWorkersAlias: Record<string, string> =
-    command === "serve" && process.env.ALCHEMY_CLOUDFLARE_VITE_INJECTED !== "1"
-      ? {
-          "cloudflare:workers": fileURLToPath(
-            new URL("./cloudflare-workers.dev.ts", import.meta.url),
-          ),
-        }
-      : {};
+// Static SPA (ADR-004): no SSR, no web Worker code. Cloudflare's asset layer serves `dist`, and
+// the app Worker answers `/api/*`. Under `vp dev`, `/api` is proxied to the local Worker.
+export default defineConfig(({ mode }) => {
+  // `vp test` runs in happy-dom and skips the filesystem router.
+  const isTest = mode === "test";
 
   return {
     optimizeDeps: {
       entries: ["src/**/*.tsx"],
+      // UI SDK: pre-bundling the core gives the app and @ui-sdk/solid separate copies.
+      exclude: ["@ui-sdk/core"],
     },
-    plugins: [
-      solid({
-        start: { middleware: "./src/middleware.ts" },
-        ssr: true,
-        extensions: [".jsx", ".tsx"],
-      }),
-      fileRoutes({ httpMethods: true }),
-      tailwindcss(),
-    ],
+    plugins: isTest
+      ? [solid({ extensions: [".jsx", ".tsx"] })]
+      : [solid({ extensions: [".jsx", ".tsx"] }), fileRoutes(), tailwindcss()],
+    test: {
+      environment: "happy-dom",
+      include: ["src/**/*.test.{ts,tsx}"],
+    },
     server: {
       port: 3001,
-    },
-    build: {
-      rollupOptions: {
-        external: ["cloudflare:workers"],
+      proxy: {
+        "/api": process.env.VITE_SERVER_URL || "http://localhost:3000",
       },
-    },
-    ssr: {
-      noExternal: ["solid-js", /^@solidjs\//, "@tanstack/solid-query"],
     },
     resolve: {
       tsconfigPaths: true,
-      alias: cloudflareWorkersAlias,
     },
   };
 });

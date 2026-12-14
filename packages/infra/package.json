@@ -6,10 +6,8 @@
     "check-types": "tsc --noEmit",
     "dev": "alchemy dev",
     "deploy": "alchemy deploy",
-    "destroy": "alchemy destroy"
-  },
-  "dependencies": {
-    "zod": "catalog:"
+    "destroy": "alchemy destroy",
+    "test": "vp test"
   },
   "devDependencies": {
     "@alchemy.run/cloudflare": "2.0.0-beta.88",

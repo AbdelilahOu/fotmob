@@ -1,30 +1,42 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Alchemy from "alchemy";
-import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import "varlock/auto-load";
 
-export const db = Cloudflare.D1.Database("database", {
-  migrations: "../../packages/db/src/migrations",
-});
+import { appWorkerName } from "./names";
 
-export const server = Cloudflare.Worker("server", {
-  main: "../../apps/server/src/index.ts",
-  compatibility: {
-    flags: ["nodejs_compat"],
-  },
-  env: {
-    DB: db,
-    CORS_ORIGIN: Config.String("CORS_ORIGIN"),
-    BETTER_AUTH_SECRET: Config.Redacted("BETTER_AUTH_SECRET"),
-    BETTER_AUTH_URL: Cloudflare.Worker.URL,
-  },
-  dev: {
-    port: 3000,
-  },
+/**
+ * One Worker for the whole app (ADR-004): Cloudflare's asset layer serves the static web build
+ * (`apps/web/dist`), and only `/api/*` runs the Hono proxy (`apps/server/src/index.ts`). Static
+ * asset requests never invoke the Worker, so they cost no Worker CPU or request quota.
+ * Free plan only: no D1, R2, Queues, cron, KV or AI bindings.
+ */
+export const app = Effect.gen(function* () {
+  const stage = yield* Alchemy.Stage;
+  return yield* Cloudflare.Website.StaticSite("app", {
+    name: appWorkerName(stage),
+    main: "../../apps/server/src/index.ts",
+    cwd: "../../apps/web",
+    command: "bun run build",
+    outdir: "dist",
+    // Rebuild when the web app or the shared parsing package changes.
+    memo: {
+      include: ["**/*", "../../packages/espn/src/**"],
+      lockfile: true,
+    },
+    assets: {
+      runWorkerFirst: ["/api/*"],
+      // Deep links (`/2026-12-13/...`) boot the SPA.
+      notFoundHandling: "single-page-application",
+    },
+    compatibility: {
+      flags: ["nodejs_compat"],
+    },
+    dev: {
+      port: 3000,
+    },
+  });
 });
-
-export type ServerEnv = Cloudflare.InferEnv<typeof server>;
 
 export default Alchemy.Stack(
   "fotmob",
@@ -33,23 +45,8 @@ export default Alchemy.Stack(
     state: Cloudflare.state(),
   },
   Effect.gen(function* () {
-    const serverWorker = yield* server;
-    const webWorker = yield* Cloudflare.Website.Vite("web", {
-      rootDir: "../../apps/web",
-      compatibility: {
-        flags: ["nodejs_compat", "global_fetch_strictly_public"],
-      },
-      env: {
-        VITE_SERVER_URL: serverWorker.url.as<string>(),
-      },
-      dev: {
-        port: 3001,
-      },
-    });
-
-    return {
-      web: webWorker.url,
-      server: serverWorker.url,
-    };
+    const worker = yield* app;
+    // Printed by `alchemy deploy`; the deploy workflow's smoke check reads `url`.
+    return { url: worker.url };
   }),
 );

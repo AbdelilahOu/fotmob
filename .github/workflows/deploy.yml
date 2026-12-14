@@ -1,0 +1,152 @@
+# Deploy: `alchemy deploy --stage prod` to Cloudflare (Workers Free plan), then a smoke check.
+# Runs after CI succeeds for a push to main, or by hand (workflow_dispatch), optionally for an
+# earlier commit of main (rollback). Setup: docs/project/DEPLOYMENT.md.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit SHA (or ref) of main to deploy. Empty = the tip of main.
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+# Deploys never overlap and are never cancelled half-way (Alchemy state).
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy prod
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Cloudflare credentials live in this GitHub environment (restrict it to the main branch).
+    environment:
+      name: production
+      url: ${{ steps.url.outputs.url }}
+    env:
+      ALCHEMY_STAGE: prod
+      NO_TRACK: "true"
+      DEPLOY_REF: ${{ github.event.workflow_run.head_sha || inputs.ref || github.sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.DEPLOY_REF }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Only deploy commits of main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" fetch --no-tags origin main
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::${DEPLOY_REF} is not a commit of main; refusing to deploy it."
+            exit 1
+          fi
+          echo "Deploying $(git rev-parse HEAD)"
+
+      - name: Check required secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          missing=0
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::${name} is not set (see docs/project/DEPLOYMENT.md)."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Set up Bun (packageManager in package.json)
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - name: Cache Bun packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            bun-${{ runner.os }}-
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      # CI=true: Alchemy reads credentials from the environment only. --yes approves the plan and
+      # bootstraps the Cloudflare state store on the first run.
+      - name: Alchemy deploy (stage prod)
+        working-directory: packages/infra
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NO_COLOR: "1"
+        run: |
+          set -o pipefail
+          bunx alchemy deploy --stage "$ALCHEMY_STAGE" --yes --no-input 2>&1 | tee "$RUNNER_TEMP/alchemy-deploy.log"
+
+      # The URL comes from the stack output Alchemy prints (`{ url: '<url>' }`, alchemy.run.ts).
+      - name: Read URL from Alchemy output
+        id: url
+        run: |
+          clean="$(sed -E 's/\x1b\[[0-9;]*[A-Za-z]//g' "$RUNNER_TEMP/alchemy-deploy.log")"
+          url="$(printf '%s\n' "$clean" | grep -oE "(^|[^A-Za-z])url: '[^']+'" | tail -n1 | sed -E "s/^.*url: '(.*)'$/\1/")"
+          if [ -z "$url" ]; then
+            echo "::error::Could not read the app URL from Alchemy's output."
+            exit 1
+          fi
+          echo "url=${url%/}" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke check
+        env:
+          APP_URL: ${{ steps.url.outputs.url }}
+        run: |
+          retry() {
+            local i
+            for i in $(seq 1 12); do
+              if "$@"; then return 0; fi
+              sleep 10
+            done
+            return 1
+          }
+          status_is() {
+            code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$2")" || return 1
+            echo "GET $2 -> $code"
+            [ "$code" = "$1" ]
+          }
+          health() {
+            body="$(curl -sS --max-time 20 "$APP_URL/api/health")" || return 1
+            echo "GET $APP_URL/api/health -> $body"
+            [ "$body" = "OK" ]
+          }
+          failed=0
+          # Home page and an SPA deep link (asset layer, single-page-application fallback).
+          retry status_is 200 "$APP_URL/" || { echo "::error::home page failed"; failed=1; }
+          retry status_is 200 "$APP_URL/some/deep/link" || { echo "::error::SPA fallback failed"; failed=1; }
+          retry health || { echo "::error::/api/health failed"; failed=1; }
+          retry status_is 404 "$APP_URL/api/no-such-route" || { echo "::error::unknown API path did not 404"; failed=1; }
+          {
+            echo "### Deploy prod"
+            echo ""
+            echo "- Commit: \`$(git rev-parse HEAD)\`"
+            echo "- URL: ${APP_URL}"
+            echo "- Smoke check: $([ "$failed" = 0 ] && echo passed || echo FAILED)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$failed"

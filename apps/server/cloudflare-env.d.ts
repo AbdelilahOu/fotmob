@@ -1,16 +1,9 @@
-import type { ServerEnv } from "@fotmob/infra/alchemy.run";
-
-// This file infers types for the cloudflare:workers environment from your Alchemy Worker.
-// @see https://alchemy.run/cloudflare/compute/workers
-
-export type CloudflareEnv = ServerEnv;
-
+// Bindings of the app Worker (packages/infra/alchemy.run.ts). `StaticSite` binds the web build as
+// `ASSETS`; there are no variables, secrets or storage bindings (ADR-005).
 declare global {
-  type Env = CloudflareEnv;
-}
-
-declare module "cloudflare:workers" {
-  namespace Cloudflare {
-    export interface Env extends CloudflareEnv {}
+  interface Env {
+    ASSETS: Fetcher;
   }
 }
+
+export {};
