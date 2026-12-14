@@ -18,6 +18,7 @@
     "apps/server": {
       "name": "server",
       "dependencies": {
+        "@fotmob/espn": "workspace:*",
         "evlog": "^2.39.0",
         "hono": "^5.0.0",
       },

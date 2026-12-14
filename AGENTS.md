@@ -5,9 +5,10 @@ Instructions for every agent working in this repository. Read this first, then o
 
 ## Project
 
-Goal Replays: every goal from the top five European leagues (Premier League, LaLiga, Serie A,
-Bundesliga, Ligue 1) with the scorer, the assist and a 2D replay of the buildup, from ESPN's
-public JSON feed. No users, no stored data, no background work. See
+Goal Replays: a full-match app for the top five European leagues (Premier League, LaLiga,
+Serie A, Bundesliga, Ligue 1): league pages with fixtures and table, and match pages with a 2D
+replay of the whole match (pitch, event feed, timeline, speed-up), from ESPN's public JSON
+feed. No users, no stored data, no background work. See
 [PRODUCT_OVERVIEW](docs/project/PRODUCT_OVERVIEW.md).
 
 ## Context docs
@@ -32,7 +33,8 @@ public JSON feed. No users, no stored data, no background work. See
   filesystem routes in `apps/web/src/routes`, screens in `apps/web/src/features/<feature>/`,
   `@tanstack/solid-query`, Tailwind 4. Solid 2 APIs only; do not copy Solid 1.x or React patterns.
 - **API:** plain Hono routes in `apps/server/src/http/`. The proxy streams ESPN bytes through
-  unparsed; it never parses JSON (CPU budget). Thin `src/index.ts`.
+  unparsed; it never parses JSON (CPU budget). Thin `src/index.ts`. Plays are not proxied: the
+  browser fetches them from `sports.core.api.espn.com` directly (ADR-010).
 - **Parsing:** pure, browser-side code in `packages/espn` (matches, goals, plays, coordinates,
   buildup rule), unit-tested against trimmed ESPN fixtures, never against the live feed.
 - **Infra:** Alchemy 2 (`packages/infra/alchemy.run.ts`). No `wrangler.toml` / wrangler config.
@@ -66,6 +68,7 @@ read `rendering.md` in the same folder.
 
 ## Testing
 
+New tests are optional for now (ADR-011, owner decision); keep the existing ones passing.
 Run `bun run test` (all packages) or `vp test` inside one package. Import test APIs from
 `vite-plus/test`, never from `vitest`. Test files sit next to the code as `*.test.ts(x)`.
 
@@ -106,7 +109,8 @@ GitHub issue → isolated worktree session → branch → PR. Details in
 
 - Acceptance criteria of the issue are met.
 - `bun run check` passes (`vp check` + type checks). Keep `vp fmt` output.
-- Tests added/updated and `bun run test` passes; `bun run build` passes.
+- `bun run test` passes (existing tests; new tests optional for now, ADR-011) and
+  `bun run build` passes.
 - No secrets in code, logs, fixtures or docs.
 - Docs updated when architecture, decisions, data source or workflow change.
 - PR opened against `main`, not merged by the implementing session.
