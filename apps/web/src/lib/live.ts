@@ -1,33 +1,27 @@
-import type { KeyEvent, League, MatchStatus } from "@fotmob/espn";
+import {
+  LIVE_PING,
+  LIVE_PONG,
+  type KeyEvent,
+  type League,
+  type LiveMessage,
+  type LiveScore,
+  type MatchStatus,
+} from "@fotmob/espn";
 import { createEffect, createSignal } from "solid-js";
 
-// TODO(#10): import these from `@fotmob/espn` once the live Durable Object protocol lands there.
-export type LiveMessage =
-  | {
-      type: "snapshot";
-      status: MatchStatus;
-      clock: string;
-      home: { score: number };
-      away: { score: number };
-      keyEvents: KeyEvent[];
-    }
-  | { type: "score"; home: number; away: number }
-  | { type: "status"; status: MatchStatus; clock: string }
-  | { type: "event"; event: KeyEvent }
-  | { type: "error"; reason: string };
-
-export interface LiveState {
+export interface LiveOverlay {
   status?: MatchStatus;
-  clock?: string;
-  homeScore?: number;
-  awayScore?: number;
+  clock?: string | null;
+  homeScore?: LiveScore;
+  awayScore?: LiveScore;
   keyEvents?: KeyEvent[];
 }
 
 const MAX_ATTEMPTS = 3;
+const PING_INTERVAL_MS = 45_000;
 
 function parse(data: unknown): LiveMessage | undefined {
-  if (typeof data !== "string") return undefined;
+  if (typeof data !== "string" || data === LIVE_PONG || data === LIVE_PING) return undefined;
   try {
     const message = JSON.parse(data) as { type?: unknown };
     return typeof message.type === "string" ? (message as LiveMessage) : undefined;
@@ -47,7 +41,7 @@ export function createLiveMatch(options: {
   onEvent?: (event: KeyEvent) => void;
 }) {
   const [connected, setConnected] = createSignal(false);
-  const [state, setState] = createSignal<LiveState>({});
+  const [state, setState] = createSignal<LiveOverlay>({});
 
   createEffect(
     () => (options.active() ? `${options.league()}/${options.id()}` : undefined),
@@ -56,7 +50,15 @@ export function createLiveMatch(options: {
       let socket: WebSocket | undefined;
       let attempts = 0;
       let timer: ReturnType<typeof setTimeout> | undefined;
+      let pingTimer: ReturnType<typeof setInterval> | undefined;
       let disposed = false;
+
+      const clearPing = () => {
+        if (pingTimer) {
+          clearInterval(pingTimer);
+          pingTimer = undefined;
+        }
+      };
 
       const connect = () => {
         attempts += 1;
@@ -69,8 +71,16 @@ export function createLiveMatch(options: {
         socket.onopen = () => {
           attempts = 0;
           setConnected(true);
+          clearPing();
+          pingTimer = setInterval(() => {
+            if (socket?.readyState === WebSocket.OPEN) socket.send(LIVE_PING);
+          }, PING_INTERVAL_MS);
         };
         socket.onmessage = (message) => {
+          if (message.data === LIVE_PING) {
+            if (socket?.readyState === WebSocket.OPEN) socket.send(LIVE_PONG);
+            return;
+          }
           const data = parse(message.data);
           if (!data) return;
           switch (data.type) {
@@ -104,6 +114,7 @@ export function createLiveMatch(options: {
           }
         };
         socket.onclose = () => {
+          clearPing();
           setConnected(false);
           if (!disposed && attempts < MAX_ATTEMPTS) timer = setTimeout(connect, 2_000 * attempts);
         };
@@ -113,6 +124,7 @@ export function createLiveMatch(options: {
       return () => {
         disposed = true;
         clearTimeout(timer);
+        clearPing();
         socket?.close();
         setConnected(false);
       };

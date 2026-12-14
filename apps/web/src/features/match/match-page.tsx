@@ -83,19 +83,6 @@ function MatchContent(props: { league: League; id: string }) {
     },
   );
 
-  const isLive = () => {
-    const state = live.state().status?.state ?? summary.data.header.status.state;
-    return state === "in";
-  };
-  const isFinal = () => {
-    const state = live.state().status?.state ?? summary.data.header.status.state;
-    return state === "post";
-  };
-  const isPre = () => {
-    const state = live.state().status?.state ?? summary.data.header.status.state;
-    return state === "pre";
-  };
-
   // Page-by-page plays loader (page 1 first, remaining pages in background).
   const [rawPages, setRawPages] = createSignal<unknown[]>([]);
   const [totalPages, setTotalPages] = createSignal(0);
@@ -108,9 +95,14 @@ function MatchContent(props: { league: League; id: string }) {
   const live = createLiveMatch({
     league: () => props.league,
     id: () => props.id,
-    active: isLive,
+    active: () => summary.data.header.status.state === "in",
     onEvent: () => refreshLiveTail?.(),
   });
+
+  const matchState = () => live.state().status?.state ?? summary.data.header.status.state;
+  const isLive = () => matchState() === "in";
+  const isFinal = () => matchState() === "post";
+  const isPre = () => matchState() === "pre";
 
   // Load page 1 immediately, then stream remaining pages in the background.
   createEffect(

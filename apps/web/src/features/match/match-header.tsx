@@ -6,14 +6,14 @@ import { cx, focusRing } from "~/components/ui/cx";
 import { IconChevronStart, IconPlay } from "~/components/ui/icons";
 import { useI18n } from "~/i18n";
 import { leagueName } from "~/lib/leagues";
-import type { LiveState } from "~/lib/live";
+import type { LiveOverlay } from "~/lib/live";
 
 const GOAL_KINDS = new Set<KeyEvent["kind"]>(["goal", "own-goal", "penalty-goal"]);
 
 export function MatchHeader(props: {
   league: League;
   summary: MatchSummary;
-  live: LiveState;
+  live: LiveOverlay;
   liveConnected: boolean;
   onPlayGoal?: (goal: KeyEvent) => void;
 }) {
