@@ -32,6 +32,15 @@ The browser fetches scoreboard, summary and standings JSON through `/api`, and p
 from ESPN; `packages/espn` parses all of it client-side. The Worker stays far below the 10 ms
 CPU limit, and the parsing logic is unit-tested in isolation.
 
+A match page loads in stages (#5; no Durable Object or WebSocket, ADR-010):
+
+1. Summary via `/api/espn/:league/summary`: header, lineups, key events and timeline markers.
+2. Plays page 1 from `sports.core.api.espn.com` (`limit=1000&page=1`): playback can start.
+3. Remaining pages (`pageCount`) in the background, appended to the timeline as they land.
+4. Solid Query caches pages by league, event and page; finished matches never refetch.
+5. Live matches poll only the last plays page (and the summary) every 30–60 s, paused while the
+   tab is hidden, and stop once the match is final.
+
 ### `/api/espn` routes
 
 | Route                                         | Upstream (`site.api.espn.com`)                      | Edge + browser cache                                 |

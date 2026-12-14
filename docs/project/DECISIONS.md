@@ -122,6 +122,17 @@ Short records. Newest last. Format: context → decision → consequence.
   caches them through TanStack Query (a finished match's plays never change). If browsers get
   blocked too, the replay has no data and the UI says so. The CSP of the web app must allow
   `connect-src https://sports.core.api.espn.com` if one is added.
+- **Also decided (owner, 2026-12-14): no Durable Object / WebSocket streaming of match
+  events.** A Durable Object egresses from Cloudflare like the Worker, so it would very likely
+  get the same 403 from the plays host (untested), and getting through anyway would be working
+  around the block. A full match's plays are only ~110 kB gzip (2 pages); the replay needs every
+  event client-side for timeline markers, seeking and speed changes; and a DO spends Free-plan
+  quota for a single-user app. Instead the browser **loads in stages** (#5): the summary through
+  the proxy first, then plays page 1 so playback can start, the remaining pages in the
+  background, Solid Query caching (finished matches never refetch), and for live matches a poll
+  of only the last plays page every 30–60 s, paused while the tab is hidden. Revisit a
+  per-match DO only if the plays host starts answering Cloudflare and there are many concurrent
+  viewers.
 
 ## ADR-011 — Tests optional for now (owner decision, 2026-12-14)
 
