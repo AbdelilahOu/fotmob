@@ -47,7 +47,9 @@ export const daysQuery = (league: League, days: string[]) => {
     queryFn: async ({ signal }) => {
       const boards = await Promise.all(
         days.map(async (day) =>
-          parseScoreboard(await getJson(`/api/espn/${league}/scoreboard?dates=${compact(day)}`, signal)),
+          parseScoreboard(
+            await getJson(`/api/espn/${league}/scoreboard?dates=${compact(day)}`, signal),
+          ),
         ),
       );
       const seen = new Set<string>();
@@ -78,8 +80,7 @@ export const summaryQuery = (league: League, id: string) =>
       parseSummary(await getJson(`/api/espn/${league}/summary?event=${id}`, signal)),
     staleTime: (query) => (finished(query.state.data) ? Number.POSITIVE_INFINITY : 30_000),
     // Polling keeps a live header fresh even without the live socket (#10).
-    refetchInterval: (query) =>
-      query.state.data?.header.status.state === "in" ? 60_000 : false,
+    refetchInterval: (query) => (query.state.data?.header.status.state === "in" ? 60_000 : false),
   });
 
 /** One raw plays page, fetched by the browser straight from ESPN (ADR-010). */

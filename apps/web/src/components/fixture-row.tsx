@@ -2,7 +2,7 @@ import type { Fixture, League } from "@fotmob/espn";
 import { Show } from "solid-js";
 
 import { TeamLogo } from "~/components/team-logo";
-import { cx, focusRing } from "~/components/ui";
+import { cx, focusRing } from "~/components/ui/cx";
 import { useI18n } from "~/i18n";
 
 export function StatusPill(props: { fixture: Fixture }) {
@@ -41,7 +41,11 @@ export function FixtureRow(props: { fixture: Fixture; league: League; compact?: 
         away: f().away.name,
         result: played()
           ? `${f().homeScore ?? 0}–${f().awayScore ?? 0}`
-          : formatDate(new Date(f().date), { weekday: "short", hour: "2-digit", minute: "2-digit" }),
+          : formatDate(new Date(f().date), {
+              weekday: "short",
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
       })}
       class={cx(
         "group grid grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-control px-3 transition-colors hover:bg-surface-hover",
@@ -50,7 +54,9 @@ export function FixtureRow(props: { fixture: Fixture; league: League; compact?: 
       )}
     >
       <span class="flex min-w-0 items-center justify-end gap-2 text-end">
-        <span class={cx("truncate text-sm", homeWon() ? "font-semibold text-ink" : "text-ink-muted")}>
+        <span
+          class={cx("truncate text-sm", homeWon() ? "font-semibold text-ink" : "text-ink-muted")}
+        >
           {f().home.short}
         </span>
         <TeamLogo team={f().home} class="size-6" />
@@ -77,7 +83,9 @@ export function FixtureRow(props: { fixture: Fixture; league: League; compact?: 
       </span>
       <span class="flex min-w-0 items-center gap-2">
         <TeamLogo team={f().away} class="size-6" />
-        <span class={cx("truncate text-sm", awayWon() ? "font-semibold text-ink" : "text-ink-muted")}>
+        <span
+          class={cx("truncate text-sm", awayWon() ? "font-semibold text-ink" : "text-ink-muted")}
+        >
           {f().away.short}
         </span>
       </span>

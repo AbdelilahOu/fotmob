@@ -3,7 +3,9 @@ import { useQuery } from "@tanstack/solid-query";
 import { createMemo, Errored, For, Loading, Show } from "solid-js";
 
 import { FixtureRow } from "~/components/fixture-row";
-import { cx, focusRing, IconChevronEnd, Skeleton } from "~/components/ui";
+import { cx, focusRing } from "~/components/ui/cx";
+import { IconChevronEnd } from "~/components/ui/icons";
+import { Skeleton } from "~/components/ui/states";
 import { useI18n } from "~/i18n";
 import { daysQuery, scoreboardQuery } from "~/lib/api";
 import { leagueLogo } from "~/lib/leagues";
@@ -46,7 +48,9 @@ export function HomePage() {
                 </a>
                 <div class="p-1.5">
                   <Errored
-                    fallback={<p class="px-3 py-6 text-center text-sm text-ink-muted">{t("errors.feed")}</p>}
+                    fallback={
+                      <p class="px-3 py-6 text-center text-sm text-ink-muted">{t("errors.feed")}</p>
+                    }
                   >
                     <Loading fallback={<PreviewSkeleton />}>
                       <LatestFixtures league={league.slug} />
@@ -86,11 +90,16 @@ function RoundPreview(props: { league: League; days: string[] }) {
   return (
     <Show when={picked().length > 0} fallback={<NoMatches />}>
       <div class="flex flex-col">
-        <For each={picked()}>{(fixture) => <FixtureRow fixture={fixture} league={props.league} compact />}</For>
+        <For each={picked()}>
+          {(fixture) => <FixtureRow fixture={fixture} league={props.league} compact />}
+        </For>
         <Show when={fixtures.data.length > PREVIEW}>
           <a
             href={`/league/${props.league}`}
-            class={cx("mt-1 rounded-control px-3 py-2 text-center text-xs font-semibold text-primary hover:bg-surface-hover", focusRing)}
+            class={cx(
+              "mt-1 rounded-control px-3 py-2 text-center text-xs font-semibold text-primary hover:bg-surface-hover",
+              focusRing,
+            )}
           >
             {t("home.allFixtures", { count: fixtures.data.length })}
           </a>

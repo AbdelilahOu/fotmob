@@ -1,15 +1,31 @@
 import { cleanup, screen } from "@solidjs/testing-library";
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { QueryClient, QueryClientProvider } from "@tanstack/solid-query";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { renderWithI18n } from "~/test/render-with-i18n";
 
 import { HomePage } from "./home-page";
 
 describe("HomePage", () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
 
   it("names the app and lists the five leagues", () => {
-    renderWithI18n(() => <HomePage />);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise(() => {})),
+    );
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    renderWithI18n(() => (
+      <QueryClientProvider client={queryClient}>
+        <HomePage />
+      </QueryClientProvider>
+    ));
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Goal Replays");
     expect(screen.getAllByRole("listitem")).toHaveLength(5);

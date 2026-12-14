@@ -1,6 +1,6 @@
 import { Title } from "@solidjs/meta";
 
-import { Page } from "~/components/ui";
+import { Page } from "~/components/ui/layout";
 import { useI18n } from "~/i18n";
 
 export default function NotFound() {

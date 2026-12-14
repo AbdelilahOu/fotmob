@@ -1,7 +1,7 @@
 import type { Team } from "@fotmob/espn";
 import { createSignal, Show } from "solid-js";
 
-import { cx } from "~/components/ui";
+import { cx } from "~/components/ui/cx";
 import { teamFill } from "~/lib/colors";
 
 /** ESPN team crest, or a badge with the team code in its colour when the logo is missing. */

@@ -1,7 +1,8 @@
 import { LEAGUES } from "@fotmob/espn";
 import { For } from "solid-js";
 
-import { cx, focusRing, IconBall } from "~/components/ui";
+import { cx, focusRing } from "~/components/ui/cx";
+import { IconBall } from "~/components/ui/icons";
 import { useI18n } from "~/i18n";
 import { leagueLogo } from "~/lib/leagues";
 
@@ -10,7 +11,10 @@ export function AppHeader() {
   return (
     <header class="sticky top-0 z-30 border-b border-white/10 bg-stage/95 text-white backdrop-blur">
       <div class="mx-auto flex h-14 w-full max-w-page items-center gap-4 px-4 sm:px-6">
-        <a href="/" class={cx("flex shrink-0 items-center gap-2 rounded-control font-bold", focusRing)}>
+        <a
+          href="/"
+          class={cx("flex shrink-0 items-center gap-2 rounded-control font-bold", focusRing)}
+        >
           <span class="flex size-8 items-center justify-center rounded-full bg-pitch text-white">
             <IconBall class="size-5" />
           </span>

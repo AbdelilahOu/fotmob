@@ -92,7 +92,10 @@ export function createLiveMatch(options: {
             case "event":
               setState((s) => ({
                 ...s,
-                keyEvents: [...(s.keyEvents ?? []).filter((e) => e.id !== data.event.id), data.event],
+                keyEvents: [
+                  ...(s.keyEvents ?? []).filter((e) => e.id !== data.event.id),
+                  data.event,
+                ],
               }));
               options.onEvent?.(data.event);
               break;
