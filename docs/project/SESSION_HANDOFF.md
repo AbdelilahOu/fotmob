@@ -25,9 +25,9 @@ Follow-ups:<out-of-scope problems found, or "none">
 
 ## Latest handoff
 
-- **Scaffold (#1)**, working tree on `master`, not committed: skeleton from the reference,
-  cleanup per ADR-009, static SPA + one Worker (ADR-004), docs rewritten. `bun run check`,
-  `bun run test`, `bun run build` pass locally. Not verified: `alchemy dev` / deploy, CI on
-  GitHub (no remote yet).
-- **Feed spike (#2)**, partial: the live feed works from this machine for 2026-12-13. Next: a
+- **[#1](https://github.com/AbdelilahOu/fotmob/issues/1) Scaffold** (`feat/1-scaffold`, pushed,
+  no PR yet): skeleton from the reference, cleanup per ADR-009, static SPA + one Worker
+  (ADR-004), docs rewritten. `bun run check`, `bun run test`, `bun run build` pass locally. Not
+  verified: `alchemy dev` / deploy.
+- **[#2](https://github.com/AbdelilahOu/fotmob/issues/2) Feed spike**, partial: the live feed works from this machine for 2026-12-13. Next: a
   deployed Worker check and saved fixtures.
