@@ -5,8 +5,8 @@ First steps, in order (one GitHub issue each):
 1. **Scaffold:** reference structure, cleanup (ADR-009), docs rewritten, CI green.
 2. **ESPN feed spike:** confirm live data for yesterday's matches locally _and from a deployed
    Worker_; save trimmed fixtures (scoreboard, summary, all plays pages) for at least one match
-   per league, plus a penalty and, when available, an own goal. Local check done 2026-12-14
-   ([DATA_SOURCES](DATA_SOURCES.md)); deployed check pending.
+   per league, plus a penalty and, when available, an own goal. Done 2026-12-14: fixtures saved; from a
+   deployed Worker the plays host answers 403 ([DATA_SOURCES](DATA_SOURCES.md)).
 3. **Proxy Worker:** `/api/espn/*` routes, league + numeric-id allow-list, compressed upstream
    requests streamed through unparsed, Cache API (short TTL for today, longer for finished
    matches), tests with stubbed `fetch` and cache.
