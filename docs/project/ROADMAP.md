@@ -16,8 +16,7 @@ The product is a full-match app ([PRODUCT_OVERVIEW](PRODUCT_OVERVIEW.md)). First
    plus a goal-buildup helper.
 5. **Web** (#5): home with the five leagues and their logos → league page (fixtures by
    matchday, table) → match page with the full-match 2D replay: pitch, event feed, timeline with
-   play/pause, speed-up (1×–60×) and key-event jumps; lineups tab. Staged loading: summary
-   first, plays page 1, the rest in the background; live matches poll the last plays page.
+   play/pause, speed-up (1×–60×) and key-event jumps; lineups tab.
 
 ## Goal-buildup rule (for "play this goal", refine in #4)
 
