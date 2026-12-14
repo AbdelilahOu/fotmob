@@ -1,0 +1,3 @@
+{
+  "extends": "@fotmob/config/tsconfig.base.json"
+}
