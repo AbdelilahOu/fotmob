@@ -21,4 +21,17 @@ export {
 export { Card, Page, Section, Stack } from "./layout";
 export { Select, type Option, type SelectProps } from "./select";
 export { EmptyState, ErrorState, Skeleton, SkeletonText } from "./states";
-export { IconCalendar } from "./icons";
+export {
+  IconBall,
+  IconCalendar,
+  IconChevronEnd,
+  IconChevronStart,
+  IconPause,
+  IconPlay,
+  IconRestart,
+  IconSkipNext,
+  IconTrophy,
+} from "./icons";
+export { Segmented, type Segment, type SegmentedProps } from "./segmented";
+export { Slider, type SliderProps } from "./slider";
+export { Tabs, TabsList, TabsPanel, TabsTab } from "./tabs";

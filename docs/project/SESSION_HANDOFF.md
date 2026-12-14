@@ -26,21 +26,19 @@ Follow-ups:<out-of-scope problems found, or "none">
 ## Latest handoff
 
 ```text
-Issue:     #10 Live match Durable Object: push score and key events over WebSocket
-Branch:    feat/10-live-match-do
-PR:        https://github.com/AbdelilahOu/fotmob/pull/11 (ready for review, not merged)
-Summary:   Added SQLite-backed LiveMatch Durable Object (LIVE_MATCH) and GET /api/live/:league/:id
-           WebSocket route pushing snapshot/score/status/event/error JSON frames (+ ping→pong
-           auto-response) from site.api.espn.com summary via shared Cache API fetcher with SHA-256
-           short-circuit before parse. Documented split design in ADR-012, ARCHITECTURE, DEPLOYMENT
-           and ACTIVE_WORK.
-Checks:    bun run check / test / build / scripts tests: pass; local alarm fire + re-arm + idle
-           stop verified under alchemy dev; throwaway spike-10 deployed, WebSocket snapshot + 400/426
-           verified, then destroyed.
-Decisions: ADR-012 (split design: DO pushes summary state; browser fetches plays per ADR-010)
-Follow-ups:none
+Issue:     #5 Web: leagues, fixtures, table and full-match replay
+Branch:    feat/5-web-ui
+PR:        open against main (ready for review, not merged)
+Summary:   Built the Home, League (/league/:slug: Fixtures by matchday + Table), and Match
+           (/match/:league/:id: live header, 2D SVG pitch replay with rAF ball movement,
+           monotonic per-period timeline, speed/filter/goal-buildup controls, kill feed, and
+           Lineups formation diagram) screens using Solid 2, UI SDK wrappers, and @fotmob/espn
+           parsers + live WebSocket protocol.
+Checks:    vp check, vp run -r check-types, vp run -r test, vp test run scripts, vp run -r build,
+           and scripts/web-bundle-size.ts all pass.
+Decisions: Lazy-loaded Select, LineupsView, and ReplayControls + direct UI module imports to keep
+           entry (69.0 kB gz) and route chunks (48.5 kB gz) well within bundle budgets.
+Follow-ups:Full browser / visual verification on prod after merge (partial local Lightpanda check
+           ran on /, /league/eng.1, /league/esp.1, and /match/eng.1/401878746 before skipping per
+           user request; fixed a live-signal TDZ caught on /match).
 ```
-
-Not verified: a truly in-progress (`in`) live match on the deployed Worker (none in progress during
-verification); removed key events (e.g. VAR reversals) are not pushed as diff removals (reconnecting
-clients receive the exact state via `snapshot`).
