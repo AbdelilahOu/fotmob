@@ -3,6 +3,7 @@ import { log } from "evlog";
 import type { EvlogVariables } from "evlog/hono";
 import { Hono, type Context } from "hono";
 
+import { cacheControl, cacheKey, defaultCache, type EspnCache, upstreamInit } from "./fetcher";
 import {
   isEventId,
   isFinishedSummary,
@@ -14,8 +15,7 @@ import {
   TTL,
 } from "./upstream";
 
-/** The parts of the Cache API the proxy uses (`caches.default` on Workers). */
-export type EspnCache = Pick<Cache, "match" | "put">;
+export type { EspnCache } from "./fetcher";
 
 export type EspnDeps = {
   /** Upstream fetch. Default: the global `fetch`. */
@@ -31,19 +31,8 @@ export type EspnDeps = {
 
 type Env = EvlogVariables;
 
-const UPSTREAM_TIMEOUT_MS = 10_000;
-
 /** How long the cached copy lives; may read the body for summaries (substring search only). */
 type TtlRule = { ttl: number } | { fromBody: (body: string) => number };
-
-function defaultCache(): EspnCache | null {
-  const storage = (globalThis as { caches?: { default?: EspnCache } }).caches;
-  return storage?.default ?? null;
-}
-
-function cacheControl(ttl: number): string {
-  return `public, max-age=${ttl}`;
-}
 
 function badRequest(c: Context<Env>, reason: string) {
   return c.json({ error: "bad_request", reason }, 400);
@@ -100,7 +89,7 @@ export function espnRoutes(deps: EspnDeps = {}): Hono<Env> {
     browserTtl: number,
     rule: TtlRule,
   ): Promise<Response> {
-    const key = new Request(url, { method: "GET" });
+    const key = cacheKey(url);
 
     const hit = await cache?.match(key);
     if (hit) {
@@ -111,10 +100,7 @@ export function espnRoutes(deps: EspnDeps = {}): Hono<Env> {
 
     let upstream: Response;
     try {
-      upstream = await upstreamFetch(url, {
-        headers: { accept: "application/json", "accept-encoding": "gzip" },
-        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-      });
+      upstream = await upstreamFetch(url, upstreamInit());
     } catch (error) {
       const name = error instanceof Error ? error.name : "unknown";
       log.warn({ espn: { route, league, upstream: "fetch_failed", error: name } });

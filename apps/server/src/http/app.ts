@@ -3,11 +3,14 @@ import { evlog, type EvlogVariables } from "evlog/hono";
 import { Hono } from "hono";
 
 import { espnRoutes, type EspnDeps } from "./espn/routes";
+import { liveRoutes, type LiveDeps } from "./live/routes";
 import { securityHeaders } from "./middleware/security-headers";
 
 export type AppDeps = {
   /** Upstream fetch and cache for `/api/espn/*`; stub them in tests. */
   espn?: EspnDeps;
+  /** The `LiveMatch` namespace for `/api/live/*`; stub it in tests. */
+  live?: LiveDeps;
 };
 
 /**
@@ -22,6 +25,7 @@ export function createApp(deps: AppDeps = {}): Hono<EvlogVariables> {
 
   app.get("/api/health", (c) => c.text("OK"));
   app.route("/api/espn", espnRoutes(deps.espn));
+  app.route("/api/live", liveRoutes(deps.live));
 
   app.notFound((c) => c.json({ error: "not_found" }, 404));
   app.onError((error, c) => {
