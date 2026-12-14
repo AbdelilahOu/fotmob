@@ -3,33 +3,31 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc -b ../../packages/api && vp build",
-    "check-types": "tsc -b ../../packages/api && tsc --noEmit",
-    "start": "vp preview",
+    "build": "vp build",
+    "check-types": "tsc --noEmit",
     "preview": "vp preview",
     "dev:bare": "vp dev",
-    "env:generate": "varlock codegen"
+    "env:generate": "varlock codegen",
+    "test": "vp test"
   },
   "dependencies": {
-    "@fotmob/api": "workspace:*",
-    "@fotmob/auth": "workspace:*",
-    "@orpc/client": "catalog:",
-    "@orpc/server": "catalog:",
-    "@orpc/tanstack-query": "^1.17.3",
+    "@fotmob/espn": "workspace:*",
     "@solidjs/meta": "^2.0.0",
     "@solidjs/router": "^2.0.0",
     "@solidjs/web": "^2.0.0",
     "@tanstack/query-core": "5.107.1",
     "@tanstack/solid-query": "6.0.0-rc.6",
-    "solid-js": "^2.0.0",
-    "varlock": "catalog:",
-    "zod": "catalog:"
+    "@ui-sdk/core": "0.1.0-beta.25",
+    "@ui-sdk/solid": "0.1.0-beta.25",
+    "solid-js": "^2.0.0"
   },
   "devDependencies": {
     "@fotmob/config": "workspace:*",
+    "@solidjs/testing-library": "1.0.0-rc.2",
     "@solidjs/vite-plugin": "^3.0.1",
     "@tailwindcss/vite": "^4.3.5",
     "filesystem-routing": "0.5.0",
+    "happy-dom": "21.0.4",
     "tailwindcss": "^4.3.5",
     "typescript": "catalog:",
     "vite": "catalog:"

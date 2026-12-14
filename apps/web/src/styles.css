@@ -1,5 +1,95 @@
+/* ui-sdk's behaviour CSS (hidden popups, sheet dimming) in its own layer, below Tailwind. */
+@import "@ui-sdk/core/layer.css";
+
 @import "tailwindcss";
 
-body {
-  @apply bg-neutral-950 text-neutral-100;
+/*
+ * Design tokens (ADR-006). Quiet neutral canvas, off-white surfaces, deep navy ink, restrained
+ * status colours. Light theme only for now. Pitch colours for the replay come with issue #5.
+ * Tailwind 4 turns each `--color-*`, `--radius-*`, `--shadow-*`, `--font-*` and `--text-*`
+ * variable into utilities (`bg-canvas`, `text-ink-muted`, `rounded-card`, `shadow-raised`…).
+ */
+@theme {
+  /* Neutrals: warm stone, never pure grey. */
+  --color-canvas: oklch(97.6% 0.006 85);
+  --color-surface: oklch(99.6% 0.002 85);
+  --color-surface-sunken: oklch(95.4% 0.008 85);
+  --color-surface-hover: oklch(94.6% 0.009 85);
+  --color-line: oklch(90.5% 0.01 85);
+  --color-line-strong: oklch(83% 0.012 85);
+
+  /* Ink: deep navy for text, softened for secondary copy. */
+  --color-ink: oklch(25% 0.04 262);
+  --color-ink-muted: oklch(46% 0.03 262);
+  --color-ink-subtle: oklch(51% 0.024 262);
+  --color-ink-inverse: oklch(99% 0.002 85);
+
+  /* Brand / primary action: the same navy, so the UI stays quiet. */
+  --color-primary: oklch(31% 0.07 262);
+  --color-primary-hover: oklch(26% 0.07 262);
+  --color-primary-soft: oklch(94% 0.02 262);
+  --color-focus: oklch(55% 0.15 255);
+
+  /* Status. Red is reserved for real errors and destructive actions. */
+  --color-success: oklch(50% 0.1 155);
+  --color-success-soft: oklch(95.5% 0.03 155);
+  --color-info: oklch(51% 0.13 250);
+  --color-info-soft: oklch(95.5% 0.025 250);
+  --color-pending: oklch(51% 0.12 68);
+  --color-pending-soft: oklch(96% 0.04 85);
+  --color-danger: oklch(52% 0.18 27);
+  --color-danger-hover: oklch(46% 0.18 27);
+  --color-danger-soft: oklch(96% 0.025 27);
+
+  /* Type: system stacks; no web font download. */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif;
+  --text-display: 2rem;
+  --text-display--line-height: 1.2;
+  --text-title: 1.375rem;
+  --text-title--line-height: 1.3;
+  --text-heading: 1.0625rem;
+  --text-heading--line-height: 1.4;
+
+  /* Shape and depth: subtle. */
+  --radius-control: 0.625rem;
+  --radius-card: 1rem;
+  --radius-popup: 0.875rem;
+  --shadow-card: 0 1px 2px oklch(25% 0.04 262 / 0.05);
+  --shadow-raised: 0 1px 2px oklch(25% 0.04 262 / 0.06), 0 8px 24px -6px oklch(25% 0.04 262 / 0.12);
+  --shadow-overlay:
+    0 2px 6px oklch(25% 0.04 262 / 0.08), 0 24px 48px -12px oklch(25% 0.04 262 / 0.22);
+
+  /* Layout. */
+  --container-page: 72rem;
+  --container-prose: 40rem;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+  }
+
+  /* One visible focus style everywhere; components may refine it. */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-primary-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -1,16 +1,16 @@
 import { Title } from "@solidjs/meta";
-import type { RouteDefinition } from "@solidjs/router";
-import { httpStatus } from "@solidjs/web";
 
-export const route = {
-  preload: () => httpStatus(404),
-} satisfies RouteDefinition;
+import { Page } from "~/components/ui";
+import { useI18n } from "~/i18n";
 
 export default function NotFound() {
+  const { t } = useI18n();
   return (
-    <main class="container mx-auto max-w-3xl px-4 py-10">
-      <Title>Not Found</Title>
-      <h1 class="text-3xl font-bold">Page not found</h1>
-    </main>
+    <Page title={t("notFound.title")} description={t("notFound.description")}>
+      <Title>{t("notFound.title")}</Title>
+      <a class="text-primary underline underline-offset-4" href="/">
+        {t("notFound.home")}
+      </a>
+    </Page>
   );
 }
