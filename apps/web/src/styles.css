@@ -5,7 +5,7 @@
 
 /*
  * Design tokens (ADR-006). Quiet neutral canvas, off-white surfaces, deep navy ink, restrained
- * status colours. Light theme only for now. Pitch colours for the replay come with issue #5.
+ * status colours. Light theme only for now. Pitch and replay-stage colours below.
  * Tailwind 4 turns each `--color-*`, `--radius-*`, `--shadow-*`, `--font-*` and `--text-*`
  * variable into utilities (`bg-canvas`, `text-ink-muted`, `rounded-card`, `shadow-raised`…).
  */
@@ -58,6 +58,19 @@
   --shadow-raised: 0 1px 2px oklch(25% 0.04 262 / 0.06), 0 8px 24px -6px oklch(25% 0.04 262 / 0.12);
   --shadow-overlay:
     0 2px 6px oklch(25% 0.04 262 / 0.08), 0 24px 48px -12px oklch(25% 0.04 262 / 0.22);
+
+  /* Replay stage and pitch (issue #5): a flat mown pitch on a deep green stage. */
+  --color-pitch: oklch(56% 0.13 148);
+  --color-pitch-stripe: oklch(59.5% 0.13 148);
+  --color-pitch-line: oklch(97% 0.01 148 / 0.85);
+  --color-pitch-deep: oklch(24% 0.05 160);
+  --color-stage: oklch(20% 0.035 200);
+  --color-stage-raised: oklch(26% 0.035 200);
+  --color-stage-line: oklch(36% 0.03 200);
+  --color-goal: oklch(84% 0.16 88);
+  --color-card-yellow: oklch(87% 0.17 95);
+  --color-card-red: oklch(58% 0.21 27);
+  --color-live: oklch(60% 0.2 25);
 
   /* Layout. */
   --container-page: 72rem;

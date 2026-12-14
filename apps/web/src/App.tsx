@@ -2,6 +2,7 @@ import { Title } from "@solidjs/meta";
 import { QueryClient, QueryClientProvider } from "@tanstack/solid-query";
 import { Loading } from "solid-js";
 
+import { AppHeader } from "~/components/app-header";
 import Loader from "~/components/loader";
 import { I18nProvider, initialLocale, useI18n } from "~/i18n";
 import { Router } from "~/router";
@@ -29,7 +30,8 @@ function Shell() {
       {(props) => (
         <>
           <Title>{t("app.name")}</Title>
-          <main class="min-h-svh px-4 py-8 sm:px-6">
+          <AppHeader />
+          <main class="min-h-svh px-4 pt-6 pb-16 sm:px-6">
             <Loading fallback={<Loader />}>{props.children}</Loading>
           </main>
         </>
