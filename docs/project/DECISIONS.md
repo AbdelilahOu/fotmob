@@ -132,3 +132,26 @@ Short records. Newest last. Format: context → decision → consequence.
   (CI runs them). Tests are still welcome where they are cheap, e.g. parsing against fixtures.
 - **Consequence:** Regressions in untested code are caught by review, the deploy smoke check
   and manual checks (curl, the browser). Revisit once the full-match app is in place.
+
+## ADR-012 — Live match Durable Object (split design) (#10)
+
+- **Context:** Live matches need real-time score, clock and key-event updates without every open
+  browser polling `/api/espn` independently. A throwaway Alchemy stack (`fotmob-spike-do`: one
+  Worker + one SQLite-backed Durable Object) tested ESPN from Cloudflare colos `BCN` and `LHR`
+  ([#5 comment](https://github.com/AbdelilahOu/fotmob/issues/5#issuecomment-7696773668)): both
+  the Durable Object and the Worker received `200` from `site.api.espn.com` (scoreboard 61.6 kB,
+  summary 426 kB) and `403` (118 B `text/html`) from `sports.core.api.espn.com` (plays page 1),
+  while a local machine received `200`. We do not work around the block.
+- **Decision (owner, 2026-12-14):** Split live match data across two paths:
+  - **Durable Object + WebSocket:** one SQLite-backed `LiveMatch` Durable Object per match
+    (`${league}:${id}`) on the Workers Free plan, reachable via `GET /api/live/:league/:id`. It
+    uses hibernatable WebSockets, polls `site.api.espn.com` summary through the shared Cache API
+    fetcher, skips parsing via SHA-256 when the body is unchanged, and pushes JSON diffs
+    (`snapshot`, `status`, `score`, `event`, `error`, plus auto-responded `ping`→`pong`).
+  - **Browser:** continues to fetch play-by-play pages directly from `sports.core.api.espn.com`
+    (ADR-010) and replays them locally.
+- **Consequence:** Many viewers on a live match share one upstream summary poll (every 25 s
+  while `in`, up to 5 min while `pre`, 30 s retry on error, stopped when `post` or idle) while
+  staying well inside the Free plan's 10 ms CPU budget. Play-by-play still depends on ESPN
+  keeping CORS open. Removed key events (e.g. VAR reversals) are not pushed as diff removals;
+  clients receive the exact current list on reconnect `snapshot`.
