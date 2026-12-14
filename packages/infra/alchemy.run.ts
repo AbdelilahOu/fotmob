@@ -9,7 +9,9 @@ import { appWorkerName } from "./names";
  * One Worker for the whole app (ADR-004): Cloudflare's asset layer serves the static web build
  * (`apps/web/dist`), and only `/api/*` runs the Hono proxy (`apps/server/src/index.ts`). Static
  * asset requests never invoke the Worker, so they cost no Worker CPU or request quota.
- * Free plan only: no D1, R2, Queues, cron, KV or AI bindings.
+ * One SQLite-backed Durable Object class, `LiveMatch` (#10, ADR-012): one per live match, pushing
+ * score, status and key events over WebSockets. Free plan only: SQLite-backed Durable Objects
+ * and no D1, R2, Queues, cron, KV or AI bindings.
  */
 export const app = Effect.gen(function* () {
   const stage = yield* Alchemy.Stage;
@@ -28,6 +30,12 @@ export const app = Effect.gen(function* () {
       runWorkerFirst: ["/api/*"],
       // Deep links (`/2026-12-13/...`) boot the SPA.
       notFoundHandling: "single-page-application",
+    },
+    // Async (non-Effect) Worker: a plain Durable Object class is declared under `env` (with
+    // `bindings` nothing is registered). `Cloudflare.DurableObject` is SQLite-backed by default,
+    // the only kind the Free plan allows. The class is exported from apps/server/src/index.ts.
+    env: {
+      LIVE_MATCH: Cloudflare.DurableObject("LiveMatch"),
     },
     compatibility: {
       flags: ["nodejs_compat"],

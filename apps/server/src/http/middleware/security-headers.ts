@@ -24,6 +24,10 @@ export function securityHeaders(): MiddlewareHandler {
   return async (c, next) => {
     await next();
 
+    // A WebSocket upgrade (101, `/api/live/*`) carries its socket on the response object:
+    // rebuilding the response would drop it.
+    if (c.res.status === 101) return;
+
     // Fetched responses have immutable headers: copy them before adding ours.
     const headers = new Headers(c.res.headers);
     if (!headers.has("x-content-type-options")) headers.set("x-content-type-options", "nosniff");
