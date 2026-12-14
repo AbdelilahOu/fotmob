@@ -81,6 +81,45 @@ League slugs (allow-list in `packages/espn/src/leagues.ts`): `eng.1`, `esp.1`, `
 - Own goals: confirmed (`esp.1` 401882776, `eng.1` 401878744): `team` is the credited side and the
   location is already in its attacking frame, so no flip is needed for the goal itself.
 
+### 4. Standings
+
+`https://site.api.espn.com/apis/v2/sports/soccer/{league}/standings` (note `apis/v2`, not
+`apis/site/v2`): `children[0].standings.entries[]` (20 rows), each with `team` (`logos[0].href`),
+`note` (`description`, `color`, e.g. "Champions League") and `stats[]` by `name`: `rank`,
+`gamesPlayed`, `wins`, `ties`, `losses`, `pointsFor`, `pointsAgainst`, `pointDifferential`,
+`points`. Rows are already in rank order. Fixture: `test/fixtures/standings-eng.1.json`.
+
+The full scoreboard (`test/fixtures/scoreboard-eng.1-20261213.json`) carries `team.logo`,
+`team.color` / `alternateColor` (hex without `#`), `leagues[0].logos[]` (a `dark` variant too) and
+`leagues[0].calendar[]`: ISO date-times (`2026-08-21T07:00Z`), one per match day of the season.
+
+### Parser conventions (`packages/espn`, #4)
+
+- **Absolute pitch frame:** metres, x 0–105, y 0–68, home attacks towards x = 105, y = 0 is the
+  top of the drawing (home's left). A play is in its `team`'s frame, so home plays map
+  `x·1.05`, `(100 − y)·0.68` and away plays are rotated 180°. Locations are clamped to the pitch;
+  `(0, 0)` and missing values give no point.
+- **Own goals:** the plays' `team` is the credited side and the location is already in its frame,
+  so the same rule places them at the attacked goal; the event's `side` is the credited side and
+  its player is the one who put it in.
+- **Flags:** plays' `ownGoal` / `penaltyKick` booleans are used as is; in summaries the
+  `type.type` decides (`own-goal`, `penalty---scored`), since the flags are `null` there.
+- **Scale:** only if every location of a match lies in 0–1 is the feed treated as fractions
+  (×100). Never seen.
+- **Receivers are inferred:** the feed never names one. A pass, cross, free kick, throw-in or
+  goal kick gets a receiver when the next located event is the same side, another player, the
+  same period and within 6 s (`receiverInferred: true`).
+- **Clock:** `clock.value` is used for ordering; if a play has `addedClock.value > 0` and its clock
+  sits on the period end (2700, 5400…), the added seconds are added. Not verified: the fixtures
+  hold no added-time plays (`addedClock` was always 0).
+- `assist` / `assists-shot` plays duplicate the pass before a shot and have no location; they are
+  kept as category `other`.
+- **Formation slots:** `formationPlace` follows Opta numbering. Checked on the fixtures for
+  4-2-3-1, 4-4-2, 4-4-1-1, 4-3-3 and 3-4-2-1 (e.g. in 4-2-3-1 places 4 and 8 are the two holding
+  midfielders although ESPN labels them `LM` / `RM`). The other tables (4-1-4-1, 4-3-1-2, 3-4-3,
+  3-5-2, 5-3-2, 5-4-1) are by analogy and unverified; unknown formations fall back to the position
+  abbreviation.
+
 ## Verification log
 
 | Date       | From                 | Result                                                                                                                                                                                                                                                                                                                                                                |

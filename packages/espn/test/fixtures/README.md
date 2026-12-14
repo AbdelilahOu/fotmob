@@ -35,4 +35,13 @@ Each folder holds:
   dropped. Some second pages are empty after trimming (all goals were on page 1); they are kept
   to exercise paging.
 
+Two league-level captures sit at the top of the folder (captured 2026-12-14 with
+`curl --compressed`):
+
+- `scoreboard-eng.1-20261213.json`: the untrimmed-shape scoreboard (5 events) keeping league
+  logos, the season `calendar`, team `logo` / `color` / `alternateColor`; links, odds, venue,
+  broadcasts and statistics dropped.
+- `standings-eng.1.json`: `apis/v2/.../standings`, all 20 entries with team (one logo), `note`
+  and `stats`; links dropped.
+
 Files are minified JSON as the feed sends them and excluded from `vp fmt`.
