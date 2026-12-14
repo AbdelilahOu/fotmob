@@ -98,11 +98,56 @@
   }
 }
 
+@keyframes goal-overlay-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes goal-impact-ring {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.55);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.45);
+  }
+}
+
+.goal-overlay-enter {
+  animation: goal-overlay-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.goal-impact-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: goal-impact-ring 1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.goal-impact-ring-delay-1 {
+  animation-delay: 0.45s;
+}
+
+.goal-impact-ring-delay-2 {
+  animation-delay: 0.9s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
   ::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .goal-impact-ring {
+    animation: none;
+    opacity: 0.45;
   }
 }

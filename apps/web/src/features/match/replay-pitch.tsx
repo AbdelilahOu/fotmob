@@ -5,12 +5,63 @@ import { TeamLogo } from "~/components/team-logo";
 import { useI18n } from "~/i18n";
 import { matchPaints, type TeamPaint } from "~/lib/colors";
 
-import { PitchPlayerMarker, PitchSvg } from "./pitch-svg";
+import { GoalNetOverlay } from "./goal-net-overlay";
+import { PitchBall, PitchPlayerMarker, PitchSvg } from "./pitch-svg";
 import { isGoalCategory, isShotCategory } from "./timeline";
 
+const PITCH_LENGTH = 105;
+const GOAL_MIN_Y = 30.34;
+const GOAL_MAX_Y = 37.66;
+const GOAL_CENTER_Y = 34;
+const GOAL_DEPTH = 2.4;
+const GOAL_NET_DEPTH = 1.2;
+const GOAL_BALL_PAD_Y = 1.1;
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
 function lerpPoint(a: Point, b: Point, progress: number): Point {
-  const t = Math.min(1, Math.max(0, progress));
+  const t = clamp(progress, 0, 1);
   return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+}
+
+function attackingSide(ev: MatchEvent): "home" | "away" | undefined {
+  if (ev.side) return ev.side;
+  if (ev.start) return ev.start.x >= PITCH_LENGTH / 2 ? "home" : "away";
+  return undefined;
+}
+
+/**
+ * Target point inside the attacked goal square for any goal event (open play, header,
+ * free kick, own goal, penalty). Preserves `ev.end.y` inside the goal mouth when `ev.end`
+ * is at or inside the goal line and distinct from `ev.start`; otherwise aims for center net.
+ */
+export function resolveGoalTarget(ev: MatchEvent): Point | undefined {
+  const side = attackingSide(ev);
+  if (!side) return ev.end;
+
+  const isHome = side === "home";
+  const defaultNetX = isHome ? PITCH_LENGTH + GOAL_NET_DEPTH : -GOAL_NET_DEPTH;
+  const end = ev.end;
+  const endDistinctFromStart =
+    end !== undefined && (!ev.start || end.x !== ev.start.x || end.y !== ev.start.y);
+
+  const alreadyInGoal =
+    endDistinctFromStart &&
+    (isHome
+      ? end.x > PITCH_LENGTH && end.x <= PITCH_LENGTH + GOAL_DEPTH
+      : end.x < 0 && end.x >= -GOAL_DEPTH);
+
+  const atGoalLine = endDistinctFromStart && (isHome ? end.x >= PITCH_LENGTH - 1 : end.x <= 1);
+
+  const x = alreadyInGoal ? end.x : defaultNetX;
+  const y =
+    alreadyInGoal || atGoalLine
+      ? clamp(end.y, GOAL_MIN_Y + GOAL_BALL_PAD_Y, GOAL_MAX_Y - GOAL_BALL_PAD_Y)
+      : GOAL_CENTER_Y;
+
+  return { x, y };
 }
 
 function shortLabel(name: string | undefined, fallback?: string): string {
@@ -25,6 +76,7 @@ export function ReplayPitch(props: {
   event?: MatchEvent;
   /** 0..1 interpolation progress of the ball along start → end. */
   progress: number;
+  playing?: boolean;
   goalMoveActive?: boolean;
 }) {
   const { t } = useI18n();
@@ -62,24 +114,36 @@ export function ReplayPitch(props: {
     };
   });
 
-  const ballPoint = createMemo<Point | undefined>(() => {
-    const ev = props.event;
-    if (!ev?.start) return undefined;
-    if (!ev.end) return ev.start;
-    return lerpPoint(ev.start, ev.end, props.progress);
-  });
-
   const isGoal = () => (props.event ? isGoalCategory(props.event.category) : false);
   const isShot = () => (props.event ? isShotCategory(props.event.category) : false);
   const isCard = () => props.event?.category === "yellow" || props.event?.category === "red";
-
-  const shotTarget = createMemo<Point | undefined>(() => {
+  const showGoalOverlay = () => isGoal() && (!props.playing || props.progress >= 0.55);
+  const goalScorerLabel = () => {
     const ev = props.event;
-    if (!ev || !isShot()) return undefined;
-    if (ev.end) return ev.end;
-    if (!ev.start || !ev.side) return undefined;
-    // Home attacks x=105, away attacks x=0.
-    return { x: ev.side === "home" ? 105 : 0, y: 34 };
+    if (!ev) return undefined;
+    const player = ev.playerId ? props.summary.players[ev.playerId] : undefined;
+    return player?.lastName || shortLabel(ev.playerName) || undefined;
+  };
+
+  const targetPoint = createMemo<Point | undefined>(() => {
+    const ev = props.event;
+    if (!ev) return undefined;
+    if (isGoal()) return resolveGoalTarget(ev);
+    if (isShot()) {
+      if (ev.end) return ev.end;
+      const side = attackingSide(ev);
+      if (!ev.start || !side) return undefined;
+      return { x: side === "home" ? PITCH_LENGTH : 0, y: GOAL_CENTER_Y };
+    }
+    return ev.end;
+  });
+
+  const ballPoint = createMemo<Point | undefined>(() => {
+    const ev = props.event;
+    const target = targetPoint();
+    if (!ev?.start) return isGoal() ? target : undefined;
+    if (!target) return ev.start;
+    return lerpPoint(ev.start, target, props.progress);
   });
 
   const categoryText = () => {
@@ -90,9 +154,9 @@ export function ReplayPitch(props: {
 
   const trajectory = createMemo(() => {
     const start = props.event?.start;
-    const target = isShot() ? shotTarget() : props.event?.end;
+    const target = targetPoint();
     if (!start || !target) return undefined;
-    const current = isShot() ? lerpPoint(start, target, props.progress) : (ballPoint() ?? target);
+    const current = lerpPoint(start, target, props.progress);
     return { start, target, current };
   });
 
@@ -168,7 +232,7 @@ export function ReplayPitch(props: {
           </Show>
 
           {/* Goal flash rings */}
-          <Show when={isGoal() && (shotTarget() ?? props.event?.start)}>
+          <Show when={isGoal() && (targetPoint() ?? props.event?.start)}>
             {(pt) => (
               <g>
                 <circle
@@ -245,22 +309,19 @@ export function ReplayPitch(props: {
           </Show>
 
           {/* Ball */}
-          <Show when={ballPoint()}>
-            {(pt) => (
-              <g>
-                <circle cx={pt().x} cy={pt().y + 0.3} r="1.35" fill="rgba(0,0,0,0.35)" />
-                <circle
-                  cx={pt().x}
-                  cy={pt().y}
-                  r="1.3"
-                  fill={isGoal() ? "var(--color-goal)" : "#ffffff"}
-                  stroke="#0f172a"
-                  stroke-width="0.35"
-                />
-              </g>
-            )}
-          </Show>
+          <Show when={ballPoint()}>{(pt) => <PitchBall point={pt()} goal={isGoal()} />}</Show>
         </PitchSvg>
+
+        {/* Front-view goal net overlay showing shot placement */}
+        <Show when={showGoalOverlay() && props.event}>
+          {(ev) => (
+            <GoalNetOverlay
+              event={ev()}
+              scorerLabel={goalScorerLabel()}
+              teamPaint={paintForSide(ev().side)}
+            />
+          )}
+        </Show>
       </div>
 
       {/* Current play HUD */}

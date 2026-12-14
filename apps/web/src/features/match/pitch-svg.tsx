@@ -187,3 +187,73 @@ export function PitchPlayerMarker(props: {
     </g>
   );
 }
+
+/** White-and-black Telstar football marker in pitch coordinates. */
+export function PitchBall(props: { point: Point; goal?: boolean }) {
+  const uid = createUniqueId();
+  const clipId = `ball-clip-${uid}`;
+  const gradId = `ball-grad-${uid}`;
+
+  return (
+    <g
+      data-testid="pitch-ball"
+      data-x={props.point.x.toFixed(2)}
+      data-y={props.point.y.toFixed(2)}
+      transform={`translate(${props.point.x} ${props.point.y})`}
+    >
+      <defs>
+        <clipPath id={clipId}>
+          <circle cx="0" cy="0" r="1.52" />
+        </clipPath>
+        <radialGradient id={gradId} cx="35%" cy="30%" r="70%">
+          <stop offset="0%" stop-color="#ffffff" />
+          <stop offset="65%" stop-color="#f1f5f9" />
+          <stop offset="100%" stop-color="#cbd5e1" />
+        </radialGradient>
+      </defs>
+
+      {/* Subtle goal halo ring */}
+      <Show when={props.goal}>
+        <circle
+          cx="0"
+          cy="0"
+          r="2.15"
+          fill="none"
+          stroke="var(--color-goal)"
+          stroke-width="0.45"
+          opacity="0.9"
+        />
+      </Show>
+
+      {/* Ground drop shadow */}
+      <ellipse cx="0.1" cy="0.45" rx="1.5" ry="1.25" fill="rgba(0,0,0,0.38)" />
+
+      {/* Football sphere + classic black pentagon panels */}
+      <g clip-path={`url(#${clipId})`}>
+        <circle cx="0" cy="0" r="1.55" fill={`url(#${gradId})`} />
+        {/* Panel seam lines */}
+        <g stroke="#334155" stroke-width="0.14" stroke-linecap="round">
+          <line x1="0" y1="-0.58" x2="0" y2="-1.12" />
+          <line x1="0.55" y1="-0.18" x2="1.07" y2="-0.35" />
+          <line x1="0.34" y1="0.47" x2="0.66" y2="0.91" />
+          <line x1="-0.34" y1="0.47" x2="-0.66" y2="0.91" />
+          <line x1="-0.55" y1="-0.18" x2="-1.07" y2="-0.35" />
+        </g>
+        {/* Center black pentagon */}
+        <polygon points="0,-0.58 0.55,-0.18 0.34,0.47 -0.34,0.47 -0.55,-0.18" fill="#111827" />
+        {/* Five outer rim black pentagons */}
+        <polygon points="0,-1.12 0.42,-1.42 0.35,-1.75 -0.35,-1.75 -0.42,-1.42" fill="#111827" />
+        <polygon points="1.07,-0.35 1.48,-0.04 1.77,-0.21 1.55,-0.87 1.22,-0.84" fill="#111827" />
+        <polygon points="0.66,0.91 0.49,1.40 0.75,1.63 1.31,1.21 1.17,0.90" fill="#111827" />
+        <polygon points="-0.66,0.91 -0.49,1.40 -0.75,1.63 -1.31,1.21 -1.17,0.90" fill="#111827" />
+        <polygon
+          points="-1.07,-0.35 -1.48,-0.04 -1.77,-0.21 -1.55,-0.87 -1.22,-0.84"
+          fill="#111827"
+        />
+      </g>
+
+      {/* Crisp outer outline */}
+      <circle cx="0" cy="0" r="1.52" fill="none" stroke="#0f172a" stroke-width="0.26" />
+    </g>
+  );
+}

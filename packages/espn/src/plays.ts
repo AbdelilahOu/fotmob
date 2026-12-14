@@ -144,6 +144,7 @@ export function parsePlays(pages: PlaysPage[], context: PlaysContext): MatchEven
       assistName: nameOf(secondId),
       start: side ? point(play.fieldPositionX, play.fieldPositionY, side, scale) : undefined,
       end: side ? point(play.fieldPosition2X, play.fieldPosition2Y, side, scale) : undefined,
+      goalMouth: goalMouthPoint(play.goalPositionY, play.goalPositionZ),
       penalty,
       ownGoal,
       homeScore,
@@ -188,6 +189,23 @@ function point(x: unknown, y: unknown, side: Side, scale: number): Point | undef
   const py = num(y);
   if (px === undefined || py === undefined || (px === 0 && py === 0)) return undefined;
   return toPitch(px * scale, py * scale, side);
+}
+
+/**
+ * Opta goal-mouth coordinates: `goalPositionY` spans ~54.8 (left post) → ~45.2 (right post)
+ * and `goalPositionZ` spans 0 (ground) → ~38 (crossbar). Normalized to `[0, 1]` from the
+ * shooter's view (`x`: left → right, `y`: crossbar → ground).
+ */
+function goalMouthPoint(y: unknown, z: unknown): Point | undefined {
+  const gy = num(y);
+  const gz = num(z);
+  if (gy === undefined || gz === undefined || (gy === 0 && gz === 0)) return undefined;
+  const nx = Math.min(1, Math.max(0, (54.8 - gy) / 9.6));
+  const ny = Math.min(1, Math.max(0, 1 - gz / 38));
+  return {
+    x: Math.round(nx * 1000) / 1000,
+    y: Math.round(ny * 1000) / 1000,
+  };
 }
 
 /** Athlete id → name from single-player plays ("Declan Rice (Arsenal) Pass at 5'"). */

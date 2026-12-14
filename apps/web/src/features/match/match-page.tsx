@@ -397,7 +397,7 @@ function MatchContent(props: { league: League; id: string }) {
     setFilter("all");
     if (speed() > 5) setSpeed(2);
     setCurrentTime(tl.times[firstIdx] ?? 0);
-    setGoalEndAt(Math.min(tl.duration, (tl.times[lastIdx] ?? tl.duration) + 2));
+    setGoalEndAt(Math.min(tl.duration, (tl.times[lastIdx] ?? tl.duration) + 3));
     setPlaying(true);
   }
 
@@ -510,6 +510,7 @@ function MatchContent(props: { league: League; id: string }) {
                         summary={summary.data}
                         event={activeEvent()}
                         progress={ballProgress()}
+                        playing={playing()}
                         goalMoveActive={goalEndAt() !== undefined}
                       />
                     </div>

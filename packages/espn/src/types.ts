@@ -245,6 +245,11 @@ export interface MatchEvent {
   start?: Point;
   /** Where the ball went (passes, shots); undefined when unknown. */
   end?: Point;
+  /**
+   * Goal-mouth impact coordinates from the shooter's view (`x`: 0 = left post → 1 = right post,
+   * `y`: 0 = crossbar → 1 = ground), parsed from ESPN's `goalPositionY` / `goalPositionZ`.
+   */
+  goalMouth?: Point;
   /** Goal from the spot (also on missed/saved penalties). */
   penalty: boolean;
   ownGoal: boolean;
